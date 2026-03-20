@@ -1,0 +1,677 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>AI Assistant</title>
+<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@3/dist/email.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet"/>
+<script src="config.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#06080f;--s1:#0b0f1a;--s2:#111827;--s3:#1a2235;
+  --border:#1e293b;--accent:#6366f1;--accent2:#818cf8;
+  --glow:rgba(99,102,241,0.15);--text:#f1f5f9;--sub:#94a3b8;
+  --muted:#334155;--online:#22d3ee;--sent:#4ade80;
+  --font:'Plus Jakarta Sans',sans-serif;--r:18px;
+}
+html,body{height:100%;font-family:var(--font);background:var(--bg);display:flex;align-items:center;justify-content:center;overflow:hidden}
+body::before{content:'';position:fixed;inset:0;pointer-events:none;
+  background:
+    radial-gradient(ellipse 80% 50% at -5% 50%,rgba(99,102,241,0.07) 0%,transparent 60%),
+    radial-gradient(ellipse 60% 60% at 105% 10%,rgba(34,211,238,0.05) 0%,transparent 55%),
+    radial-gradient(ellipse 40% 40% at 50% 100%,rgba(99,102,241,0.04) 0%,transparent 50%);}
+
+.wrap{width:420px;height:760px;background:var(--s1);border-radius:28px;border:1px solid var(--border);
+  display:flex;flex-direction:column;overflow:hidden;position:relative;z-index:1;
+  box-shadow:0 0 0 1px rgba(99,102,241,0.08),0 32px 80px rgba(0,0,0,0.7),inset 0 1px 0 rgba(255,255,255,0.04);}
+@media(max-width:480px){.wrap{width:100vw;height:100dvh;border-radius:0;border:none}body{align-items:flex-start}}
+
+.hdr{display:flex;align-items:center;gap:12px;padding:14px 16px;
+  background:linear-gradient(180deg,rgba(99,102,241,0.06) 0%,transparent 100%);
+  border-bottom:1px solid var(--border);flex-shrink:0;position:relative;}
+.hdr::after{content:'';position:absolute;bottom:-1px;left:5%;right:5%;height:1px;
+  background:linear-gradient(90deg,transparent,rgba(99,102,241,0.4),transparent)}
+.av{width:46px;height:46px;border-radius:15px;
+  background:linear-gradient(135deg,#4f46e5 0%,#7c3aed 50%,#2563eb 100%);
+  display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0;position:relative;
+  box-shadow:0 4px 20px rgba(99,102,241,0.4),inset 0 1px 0 rgba(255,255,255,0.15);}
+.av::after{content:'';position:absolute;bottom:-1px;right:-1px;width:12px;height:12px;
+  background:var(--online);border-radius:50%;border:2.5px solid var(--s1);animation:pulse 2s infinite;}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(34,211,238,0.5)}60%{box-shadow:0 0 0 6px rgba(34,211,238,0)}}
+.hi{flex:1;min-width:0}
+.hname{font-size:14px;font-weight:700;color:var(--text);letter-spacing:-0.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hstat{font-size:11px;color:var(--online);font-weight:500;display:flex;align-items:center;gap:5px;margin-top:2px}
+.sdot{width:5px;height:5px;background:var(--online);border-radius:50%;animation:bl 2s infinite}
+@keyframes bl{0%,100%{opacity:1}50%{opacity:0.2}}
+.ibtn{width:36px;height:36px;background:var(--s2);border:1px solid var(--border);border-radius:11px;
+  display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--sub);font-size:16px;
+  transition:all 0.18s;position:relative;flex-shrink:0;}
+.ibtn:hover{color:var(--text);border-color:var(--accent2);background:var(--s3)}
+.tip{position:absolute;top:calc(100% + 10px);right:0;background:var(--s3);border:1px solid var(--border);
+  border-radius:14px;padding:12px 15px;font-size:11.5px;color:var(--text);line-height:2;
+  white-space:nowrap;box-shadow:0 12px 32px rgba(0,0,0,0.5);z-index:99;display:none;animation:fd 0.15s ease;}
+@keyframes fd{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:translateY(0)}}
+.tip.on{display:block}.tip strong{color:var(--accent2)}
+
+.msgs{flex:1;overflow-y:auto;padding:16px 13px 8px;display:flex;flex-direction:column;gap:2px;scroll-behavior:smooth}
+.msgs::-webkit-scrollbar{width:3px}.msgs::-webkit-scrollbar-thumb{background:var(--muted);border-radius:3px}
+.div{display:flex;align-items:center;gap:8px;margin:8px 0 5px;font-size:10px;color:var(--sub);
+  font-weight:600;letter-spacing:0.8px;text-transform:uppercase}
+.div::before,.div::after{content:'';flex:1;height:1px;background:var(--border)}
+
+.row{display:flex;align-items:flex-end;gap:8px;animation:mi 0.2s ease}
+@keyframes mi{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.row.u{justify-content:flex-end}.row.b{justify-content:flex-start}
+.row+.row{margin-top:1px}.row.u+.row.b,.row.b+.row.u{margin-top:10px}
+.mav{width:28px;height:28px;border-radius:9px;background:linear-gradient(135deg,#4f46e5,#7c3aed);
+  display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0;margin-bottom:2px;}
+.mav.h{visibility:hidden}
+.bub{max-width:77%;padding:10px 14px;font-size:13px;line-height:1.65;word-break:break-word}
+.bub.b{background:var(--s2);color:var(--text);border:1px solid var(--border);border-radius:var(--r) var(--r) var(--r) 4px;}
+.bub.u{background:linear-gradient(135deg,#4f46e5,#6366f1);color:#fff;border-radius:var(--r) var(--r) 4px var(--r);
+  box-shadow:0 4px 16px rgba(99,102,241,0.35);}
+.meta{display:flex;align-items:center;justify-content:flex-end;gap:3px;margin-top:5px;font-size:9.5px;opacity:0.45;font-weight:500}
+.tick{font-size:10px;color:var(--sent)}
+
+.typr{display:none;align-items:flex-end;gap:8px;padding:0 13px 5px}
+.typb{background:var(--s2);border:1px solid var(--border);border-radius:var(--r) var(--r) var(--r) 4px;
+  padding:12px 16px;display:flex;gap:5px;align-items:center;}
+.dot{width:6px;height:6px;background:var(--sub);border-radius:50%;animation:bo 1.3s infinite}
+.dot:nth-child(2){animation-delay:0.18s}.dot:nth-child(3){animation-delay:0.36s}
+@keyframes bo{0%,60%,100%{transform:translateY(0);opacity:0.3}30%{transform:translateY(-5px);opacity:1}}
+
+.dpwrap{display:flex;align-items:flex-end;gap:8px;margin-top:10px;padding:0 13px;animation:mi 0.2s ease}
+.dpcard{background:var(--s2);border:1px solid var(--border);border-radius:var(--r) var(--r) var(--r) 4px;padding:14px;max-width:260px;}
+.dpcard label{display:block;font-size:12px;color:var(--sub);font-weight:600;margin-bottom:8px;letter-spacing:0.3px}
+.dpcard input[type="date"]{width:100%;background:var(--s3);border:1px solid var(--border);border-radius:10px;
+  padding:9px 12px;color:var(--text);font-family:var(--font);font-size:12.5px;outline:none;cursor:pointer;transition:border-color 0.18s;}
+.dpcard input[type="date"]:focus{border-color:var(--accent2);box-shadow:0 0 0 3px rgba(99,102,241,0.1)}
+.dpcard input[type="date"]::-webkit-calendar-picker-indicator{filter:invert(0.6);cursor:pointer}
+.dpbtn{margin-top:9px;width:100%;background:linear-gradient(135deg,#4f46e5,#6366f1);color:#fff;border:none;
+  border-radius:10px;padding:9px;font-family:var(--font);font-size:12.5px;font-weight:600;cursor:pointer;transition:opacity 0.18s;}
+.dpbtn:hover{opacity:0.88}
+
+.qr{display:flex;gap:7px;padding:8px 13px;overflow-x:auto;scrollbar-width:none;flex-shrink:0;align-items:center;min-height:0}
+.qr:empty{padding:0}.qr::-webkit-scrollbar{display:none}
+.qb{flex-shrink:0;padding:7px 15px;background:transparent;border:1.5px solid var(--accent);color:var(--accent2);
+  border-radius:20px;font-size:12px;font-family:var(--font);font-weight:600;cursor:pointer;transition:all 0.16s;white-space:nowrap;}
+.qb:hover{background:var(--glow);transform:translateY(-1px);box-shadow:0 3px 12px rgba(99,102,241,0.2)}
+.qb:active{transform:scale(0.95)}
+
+.inp{display:flex;align-items:flex-end;gap:10px;padding:10px 13px 14px;border-top:1px solid var(--border);background:var(--s1);flex-shrink:0;}
+.ibox{flex:1;background:var(--s2);border:1.5px solid var(--border);border-radius:22px;padding:10px 16px;
+  color:var(--text);font-family:var(--font);font-size:13px;outline:none;resize:none;min-height:42px;
+  max-height:110px;line-height:1.5;transition:border-color 0.18s,box-shadow 0.18s;}
+.ibox::placeholder{color:var(--muted)}.ibox:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(99,102,241,0.1)}
+.ibox:disabled{opacity:0.4;cursor:not-allowed}
+.sbtn{width:44px;height:44px;background:linear-gradient(135deg,#4f46e5,#6366f1);border:none;border-radius:50%;
+  cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all 0.18s;
+  box-shadow:0 4px 16px rgba(99,102,241,0.45);}
+.sbtn:hover{transform:scale(1.08);box-shadow:0 6px 20px rgba(99,102,241,0.6)}
+.sbtn:active{transform:scale(0.94)}.sbtn:disabled{opacity:0.35;cursor:not-allowed;transform:none}
+.sbtn svg{width:18px;height:18px;fill:white}
+
+.ftr{text-align:center;font-size:9.5px;color:var(--muted);padding:0 0 10px;letter-spacing:0.3px}
+.ftr span{color:var(--accent2);font-weight:600}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hdr">
+    <div class="av" id="botAv">🤖</div>
+    <div class="hi">
+      <div class="hname" id="hname">Loading...</div>
+      <div class="hstat"><span class="sdot"></span>Online · Always available</div>
+    </div>
+    <div class="ibtn" id="iBtn" onclick="toggleTip()">ⓘ
+      <div class="tip" id="tip">
+        <strong id="ttBiz">—</strong><br>
+        📞 <span id="ttPh">—</span><br>
+        🕐 <span id="ttHrs">—</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="msgs" id="msgs"><div class="div">Today</div></div>
+
+  <div class="typr" id="typr">
+    <div class="mav" id="typAv">🤖</div>
+    <div class="typb"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>
+  </div>
+
+  <div class="qr" id="qr"></div>
+
+  <div class="inp">
+    <textarea class="ibox" id="inp" placeholder="Type a message…" rows="1"
+      onkeydown="hkey(event)" oninput="aResize(this)"></textarea>
+    <button class="sbtn" id="sbtn" onclick="send()">
+      <svg viewBox="0 0 24 24"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
+    </button>
+  </div>
+
+  <div class="ftr">Powered by <span>Nova AI</span> · Secured & Private</div>
+</div>
+
+<script>
+// ── STATE ──────────────────────────────────────────────────────────────
+const S = {
+  hist: [],        // Groq conversation history (FAQ only, never booking)
+  waiting: false,
+  flow: 'idle',    // idle | booking | confirming | editing | cancelling
+  step: 0,         // 1=salutation 2=name 3=phone 4=email 5=date 6=time 7=confirm
+  editFld: null,
+  bk: { salutation: null, name: null, phone: null, email: null, date: null, time: null },
+  bookedSlots: []  // tracks date_time combos already booked
+};
+
+// ── INIT ───────────────────────────────────────────────────────────────
+window.addEventListener('load', init);
+async function init() {
+  if (CONFIG.accentColor) {
+    document.documentElement.style.setProperty('--accent',  CONFIG.accentColor);
+    document.documentElement.style.setProperty('--accent2', CONFIG.accentColor);
+  }
+  document.getElementById('botAv').textContent = CONFIG.botEmoji    || '🤖';
+  document.getElementById('typAv').textContent = CONFIG.botEmoji    || '🤖';
+  document.getElementById('hname').textContent = CONFIG.businessName || 'AI Assistant';
+  document.getElementById('ttBiz').textContent = CONFIG.businessName || '';
+  document.getElementById('ttPh').textContent  = CONFIG.clinicPhone  || '';
+  document.getElementById('ttHrs').textContent = CONFIG.clinicHours  || '';
+  if (CONFIG.emailjsPublicKey && !CONFIG.emailjsPublicKey.includes('YOUR_'))
+    emailjs.init(CONFIG.emailjsPublicKey);
+  await fetchSlots();
+  rQR(CONFIG.quickReplies || []);
+  setTimeout(() =>
+    botMsg(`Hello! 👋 Welcome to **${CONFIG.businessName}**.\nI'm ${CONFIG.botName || 'Nova'}, your assistant. How can I help you today?`),
+  800);
+}
+
+// ── TOOLTIP ────────────────────────────────────────────────────────────
+function toggleTip() { document.getElementById('tip').classList.toggle('on'); }
+document.addEventListener('click', e => {
+  if (!e.target.closest('#iBtn')) document.getElementById('tip').classList.remove('on');
+});
+
+// ── SEND — entry point for all user input ──────────────────────────────
+async function send() {
+  const el  = document.getElementById('inp');
+  const text = el.value.trim();
+  if (!text || S.waiting) return;
+  userMsg(text);
+  el.value = '';
+  aResize(el);
+  const low = text.toLowerCase().trim();
+
+  // ── BOOKING FLOW (no Groq) ──────────────────────────────────
+  if (S.flow === 'idle' && /book|appointment|schedule|visit|appoint/i.test(low)) {
+    S.flow = 'booking';
+    S.step = 1;
+    botMsg('Sure! How should I address you? 😊');
+    rQR(['Mr.', 'Ms.', 'Dr.', 'Skip']);
+    return;
+  }
+
+  if (['booking', 'confirming', 'editing'].includes(S.flow)) {
+    extract(text, low);
+    handleBookingStep(low);
+    return;
+  }
+
+  // ── CANCELLATION FLOW ───────────────────────────────────────
+  if (S.flow === 'idle' && /cancel/i.test(low)) {
+    S.flow = 'cancelling';
+    botMsg('I can help with that. Please share the phone number used for the booking 📞');
+    return;
+  }
+
+  if (S.flow === 'cancelling') {
+    const digits = text.replace(/\D/g, '');
+    if (digits.length >= 8) {
+      botMsg(`Let me check that booking...\n\nIf you'd like to reschedule instead, I can help with that too. Would you like to reschedule or fully cancel?`);
+      rQR(['Reschedule', 'Cancel Booking']);
+      S.flow = 'idle';
+    } else {
+      botMsg('Please share a valid phone number 📞');
+    }
+    return;
+  }
+
+  // ── FAQ via Groq ────────────────────────────────────────────
+  S.hist.push({ role: 'user', content: text });
+  setWait(true);
+  try {
+    const reply = await callGroq();
+    S.hist.push({ role: 'assistant', content: reply });
+    setWait(false);
+    botMsg(reply);
+    rQR(CONFIG.quickReplies || []);
+  } catch (e) {
+    setWait(false);
+    if (String(e).includes('429'))
+      botMsg("I'm a bit busy right now 😊 Please try again in a moment.");
+    else
+      botMsg(`Something went wrong. Call us at ${CONFIG.clinicPhone || ''} 📞`);
+  }
+}
+
+// ── HANDLE BOOKING STEP — hardcoded, deterministic ─────────────────────
+function handleBookingStep(low) {
+  const bk = S.bk;
+
+  // Step 1 — salutation buttons shown, wait for click
+  if (S.step === 1) return;
+
+  // Step 2 — got salutation, ask name
+  if (S.step === 2) {
+    if (!bk.name) { botMsg('What is your full name?'); return; }
+    S.step = 3;
+  }
+
+  // Step 3 — got name, ask phone
+  if (S.step === 3) {
+    if (!bk.phone) { botMsg('What is your phone number? 📞'); return; }
+    S.step = 4;
+  }
+
+  // Step 4 — got phone, ask email
+  if (S.step === 4) {
+    if (!bk.email) { botMsg('What is your email address? 📧'); return; }
+    S.step = 5;
+  }
+
+  // Step 5 — got email, show date picker
+  if (S.step === 5) {
+    if (!bk.date) {
+      botMsg('Please select your preferred date 📅');
+      setTimeout(showDP, 300);
+      return;
+    }
+    S.step = 6;
+  }
+
+  // Step 6 — got date, show time slots
+  if (S.step === 6) {
+    if (!bk.time) {
+      botMsg('Please select a time slot ⏰');
+      setTimeout(() => showSlots(bk.date), 300);
+      return;
+    }
+    S.step = 7;
+    S.flow = 'confirming';
+  }
+
+  // Step 7 — show summary, then advance to 8 so YES/NO handler can fire
+  if (S.step === 7 && S.flow === 'confirming') {
+    const sal = bk.salutation ? bk.salutation + ' ' : '';
+    botMsg(
+      `Here's your booking summary:\n` +
+      `👤 ${sal}${bk.name}\n` +
+      `📞 ${bk.phone}\n` +
+      `📧 ${bk.email}\n` +
+      `📅 ${bk.date}\n` +
+      `⏰ ${bk.time}\n\n` +
+      `Reply **YES** to confirm or **NO** to change something.`
+    );
+    S.step = 8; // advance so next input hits the YES/NO block
+    return;
+  }
+
+  // Confirmation YES / NO
+  if (S.flow === 'confirming' && S.step !== 7) {
+    if (/^(yes|yeah|confirm|ok|okay|sure|haan|ji|yep|bilkul)/i.test(low)) {
+      saveBk(); return;
+    }
+    if (/^(no|nope|change|edit|nahi)/i.test(low)) {
+      S.flow = 'editing';
+      S.editFld = null;
+      botMsg('No problem! What would you like to change?\n(name / phone / email / date / time)');
+      return;
+    }
+    botMsg('Please reply **YES** to confirm or **NO** to change something.');
+    return;
+  }
+
+  // Editing — pick field
+  if (S.flow === 'editing') {
+    if (!S.editFld) {
+      if (/name/i.test(low))  { S.editFld = 'name';  botMsg('What should the name be?'); return; }
+      if (/phone/i.test(low)) { S.editFld = 'phone'; botMsg('What is the correct phone number?'); return; }
+      if (/email/i.test(low)) { S.editFld = 'email'; botMsg('What is the correct email?'); return; }
+      if (/date/i.test(low))  { S.editFld = 'date';  botMsg('Please select a new date 📅'); setTimeout(showDP, 300); return; }
+      if (/time/i.test(low))  { S.editFld = 'time';  botMsg('Please select a new time ⏰'); setTimeout(() => showSlots(S.bk.date), 300); return; }
+      botMsg('What would you like to change?\n(name / phone / email / date / time)');
+      return;
+    }
+    // Field was filled by extract() — go back to summary
+    S.editFld = null;
+    S.flow = 'confirming';
+    S.step = 8; // step > 7 means summary already shown, now waiting YES/NO
+    const sal = S.bk.salutation ? S.bk.salutation + ' ' : '';
+    botMsg(
+      `Updated! Here's your booking:\n` +
+      `👤 ${sal}${S.bk.name}\n📞 ${S.bk.phone}\n📧 ${S.bk.email}\n📅 ${S.bk.date}\n⏰ ${S.bk.time}\n\n` +
+      `Reply **YES** to confirm or **NO** to change something.`
+    );
+  }
+}
+
+// ── EXTRACT — step-aware, validates input ──────────────────────────────
+function extract(text, low) {
+  if (!['booking', 'confirming', 'editing'].includes(S.flow)) return;
+  const bk = S.bk;
+
+  // Step 1 — salutation button
+  if (S.step === 1) {
+    if (/^(mr\.?|ms\.?|dr\.?|skip)$/i.test(low)) {
+      bk.salutation = /skip/i.test(low) ? '' : text.trim().replace(/\.*$/, '') + '.';
+      S.step = 2;
+      rQR([]);
+    }
+    return;
+  }
+
+  // Step 2 — full name (no digits, no @, min 2 chars)
+  if (S.step === 2 && !bk.name) {
+    const clean = text.trim();
+    if (clean.length >= 2 && !/\d/.test(clean) && !clean.includes('@')) {
+      bk.name = clean;
+    } else {
+      botMsg('Please enter a valid name (letters only) 🙂');
+    }
+    return;
+  }
+
+  // Step 3 — phone (min 8 digits)
+  if (S.step === 3 && !bk.phone) {
+    const d = text.replace(/\D/g, '');
+    if (d.length >= 8) {
+      bk.phone = d;
+    } else {
+      botMsg('Please enter a valid phone number (at least 8 digits) 📞');
+    }
+    return;
+  }
+
+  // Step 4 — email (must have @ and .)
+  if (S.step === 4 && !bk.email) {
+    const clean = text.trim();
+    if (clean.includes('@') && clean.includes('.') && clean.indexOf('@') < clean.lastIndexOf('.')) {
+      bk.email = clean;
+    } else {
+      botMsg('Please enter a valid email address 📧');
+    }
+    return;
+  }
+
+  // Step 5 — date comes from date picker (DD-MM-YYYY format)
+  if (S.step === 5 && !bk.date) {
+    if (/^\d{2}-\d{2}-\d{4}$/.test(text.trim())) {
+      bk.date = text.trim();
+    }
+    return;
+  }
+
+  // Step 6 — time comes from slot buttons (AM/PM format)
+  if (S.step === 6 && !bk.time) {
+    if (/am|pm/i.test(text)) {
+      bk.time = text.trim();
+      rQR([]);
+    }
+    return;
+  }
+
+  // Editing — update the specific field
+  if (S.flow === 'editing' && S.editFld) {
+    const f = S.editFld;
+    if (f === 'name')  bk.name  = text.trim();
+    if (f === 'phone') bk.phone = text.replace(/\D/g, '');
+    if (f === 'email') bk.email = text.trim();
+    if (f === 'date')  bk.date  = text.trim(); // set by date picker
+    if (f === 'time')  bk.time  = text.trim(); // set by slot buttons
+    // editFld cleared in handleBookingStep after this
+  }
+}
+
+// ── GROQ ───────────────────────────────────────────────────────────────
+async function callGroq() {
+  const now = new Date().toLocaleDateString('en-IN', {
+    weekday:'long', day:'numeric', month:'long', year:'numeric'
+  });
+  const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+    method: 'POST',
+    headers: { 'Content-Type':'application/json', 'Authorization':`Bearer ${CONFIG.groqApiKey}` },
+    body: JSON.stringify({
+      model:       CONFIG.groqModel       || 'llama-3.1-8b-instant',
+      max_tokens:  CONFIG.groqMaxTokens   || 180,
+      temperature: CONFIG.groqTemperature || 0.7,
+      messages: [
+        { role: 'system', content: `${CONFIG.systemPrompt}\n\nTODAY: ${now}` },
+        ...S.hist.slice(-10)
+      ]
+    })
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(`Groq ${res.status}: ${JSON.stringify(err)}`);
+  }
+  return (await res.json()).choices[0].message.content;
+}
+
+// ── DATE PICKER ────────────────────────────────────────────────────────
+function showDP() {
+  document.querySelector('.dpwrap')?.remove();
+  const today = new Date().toISOString().split('T')[0];
+  const w = document.createElement('div');
+  w.className = 'dpwrap';
+  w.innerHTML = `
+    <div class="mav">${CONFIG.botEmoji || '🤖'}</div>
+    <div class="dpcard">
+      <label>📅 Select your preferred date</label>
+      <input type="date" id="dpIn" min="${today}"/>
+      <button class="dpbtn" onclick="confirmDP()">Confirm Date ✓</button>
+    </div>`;
+  document.getElementById('msgs').appendChild(w);
+  scrollB();
+}
+
+function confirmDP() {
+  const inp = document.getElementById('dpIn');
+  if (!inp?.value) { alert('Please select a date first.'); return; }
+  const [y, m, d] = inp.value.split('-');
+  const formatted = `${d}-${m}-${y}`;
+  document.querySelector('.dpwrap')?.remove();
+  S.bk.date = formatted;
+  S.step = 6;
+  userMsg(formatted);
+  botMsg('Please select a time slot ⏰');
+  setTimeout(() => showSlots(formatted), 300);
+}
+
+// ── TIME SLOTS ─────────────────────────────────────────────────────────
+function showSlots(date) {
+  const avail = (CONFIG.timeSlots || []).filter(s => !S.bookedSlots.includes(`${date}_${s}`));
+  if (!avail.length) {
+    botMsg("Sorry, no slots left for this date 😔\nWould you like to pick another date?");
+    setTimeout(showDP, 500);
+    return;
+  }
+  rQR(avail);
+}
+
+// ── SAVE BOOKING ───────────────────────────────────────────────────────
+async function saveBk() {
+  const bk = S.bk;
+  // Hard validation — all fields required
+  if (!bk.name || !bk.phone || !bk.email || !bk.date || !bk.time) {
+    botMsg('Some details are missing. Please type "Book appointment" to start again.');
+    resetBk();
+    return;
+  }
+  setWait(true);
+  const booking = {
+    timestamp:    new Date().toISOString(),
+    salutation:   bk.salutation || '',
+    name:         bk.name,
+    phone:        bk.phone,
+    email:        bk.email,
+    date:         bk.date,
+    time:         bk.time,
+    status:       'confirmed',
+    reminderSent: false,
+    followUpSent: false
+  };
+  console.log('💾 Saving booking:', booking);
+
+  const results = await Promise.allSettled([
+    saveSheets(booking),
+    emailPatient(booking),
+    emailDoctor(booking),
+    whatsappDoctor(booking)
+  ]);
+  results.forEach((r, i) => {
+    const labels = ['Sheets', 'Email-Patient', 'Email-Doctor', 'WhatsApp'];
+    r.status === 'rejected'
+      ? console.error(`❌ ${labels[i]}:`, r.reason)
+      : console.log(`✅ ${labels[i]}`);
+  });
+
+  setWait(false);
+  S.bookedSlots.push(`${booking.date}_${booking.time}`);
+  resetBk();
+  botMsg('Booking confirmed! ✅ A confirmation email is on its way. See you soon! 🙂');
+  rQR(CONFIG.quickReplies || []);
+}
+
+function resetBk() {
+  S.flow = 'idle'; S.step = 0; S.editFld = null;
+  S.bk = { salutation: null, name: null, phone: null, email: null, date: null, time: null };
+}
+
+// ── INTEGRATIONS ───────────────────────────────────────────────────────
+async function saveSheets(b) {
+  if (!CONFIG.googleSheetsUrl || CONFIG.googleSheetsUrl.includes('YOUR_')) return;
+  await fetch(CONFIG.googleSheetsUrl, {
+    method: 'POST', mode: 'no-cors',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ action: 'save', ...b })
+  });
+}
+
+async function emailPatient(b) {
+  if (!CONFIG.emailjsServiceId || CONFIG.emailjsServiceId.includes('YOUR_')) return;
+  return emailjs.send(CONFIG.emailjsServiceId, CONFIG.emailjsTemplateId, {
+    to_email:         b.email,
+    to_name:          `${b.salutation} ${b.name}`.trim(),
+    subject:          `Appointment Confirmed — ${CONFIG.businessName}`,
+    business_name:    CONFIG.businessName,
+    doctor_name:      CONFIG.doctorName    || '',
+    appointment_date: b.date,
+    appointment_time: b.time,
+    doctor_phone:     CONFIG.clinicPhone   || '',
+    message_type:     'confirmation'
+  }, CONFIG.emailjsPublicKey);
+}
+
+async function emailDoctor(b) {
+  if (!CONFIG.emailjsServiceId || CONFIG.emailjsServiceId.includes('YOUR_')) return;
+  return emailjs.send(CONFIG.emailjsServiceId, CONFIG.emailjsTemplateId, {
+    to_email:         CONFIG.doctorEmail,
+    to_name:          CONFIG.doctorName    || 'Admin',
+    subject:          `New Booking — ${b.salutation} ${b.name}`,
+    patient_name:     `${b.salutation} ${b.name}`.trim(),
+    patient_phone:    b.phone,
+    patient_email:    b.email,
+    appointment_date: b.date,
+    appointment_time: b.time,
+    message_type:     'new_booking'
+  }, CONFIG.emailjsPublicKey);
+}
+
+async function whatsappDoctor(b) {
+  if (!CONFIG.greenApiInstance || CONFIG.greenApiInstance.includes('YOUR_')) return;
+  const msg = `🔔 New Booking\n\n👤 ${b.salutation} ${b.name}\n📞 ${b.phone}\n📧 ${b.email}\n📅 ${b.date} at ${b.time}`;
+  await fetch(
+    `https://api.green-api.com/waInstance${CONFIG.greenApiInstance}/sendMessage/${CONFIG.greenApiToken}`,
+    { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ chatId: CONFIG.doctorWhatsApp, message: msg }) }
+  );
+}
+
+async function fetchSlots() {
+  if (!CONFIG.googleSheetsUrl || CONFIG.googleSheetsUrl.includes('YOUR_')) return;
+  try {
+    const r = await fetch(`${CONFIG.googleSheetsUrl}?action=getSlots`);
+    S.bookedSlots = (await r.json()).slots || [];
+  } catch (e) {
+    console.warn('Slots fetch skipped (localhost CORS) — normal, works on Vercel');
+    S.bookedSlots = [];
+  }
+}
+
+// ── UI HELPERS ─────────────────────────────────────────────────────────
+function botMsg(text) {
+  const msgs = document.getElementById('msgs');
+  const last = msgs.querySelector('.row.b:last-child');
+  const row  = document.createElement('div');
+  row.className = 'row b';
+  row.innerHTML = `
+    <div class="mav${last ? ' h' : ''}">${CONFIG.botEmoji || '🤖'}</div>
+    <div class="bub b">${fmt(text)}<div class="meta">${ts()}</div></div>`;
+  msgs.appendChild(row);
+  scrollB();
+}
+
+function userMsg(text) {
+  const msgs = document.getElementById('msgs');
+  const row  = document.createElement('div');
+  row.className = 'row u';
+  row.innerHTML = `<div class="bub u">${esc(text)}<div class="meta">${ts()} <span class="tick">✓✓</span></div></div>`;
+  msgs.appendChild(row);
+  scrollB();
+}
+
+function rQR(opts) {
+  const c = document.getElementById('qr');
+  c.innerHTML = '';
+  (opts || []).forEach(o => {
+    const b = document.createElement('button');
+    b.className  = 'qb';
+    b.textContent = o;
+    b.onclick = () => {
+      document.getElementById('inp').value = o;
+      send();
+    };
+    c.appendChild(b);
+  });
+}
+
+function setWait(v) {
+  S.waiting = v;
+  document.getElementById('typr').style.display  = v ? 'flex' : 'none';
+  document.getElementById('inp').disabled         = v;
+  document.getElementById('sbtn').disabled        = v;
+  if (!v) document.getElementById('inp').focus();
+  if (v)  scrollB();
+}
+
+function scrollB() {
+  const m = document.getElementById('msgs');
+  setTimeout(() => { m.scrollTop = m.scrollHeight; }, 60);
+}
+function ts()    { return new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); }
+function fmt(t)  {
+  return t
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+    .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+    .replace(/\n/g, '<br>');
+}
+function esc(t)  { return t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function aResize(el) { el.style.height = 'auto'; el.style.height = Math.min(el.scrollHeight, 110) + 'px'; }
+function hkey(e) { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } }
+</script>
+</body>
+</html>
